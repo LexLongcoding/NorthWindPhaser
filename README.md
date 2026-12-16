@@ -9,7 +9,7 @@ A 4–24-stage phaser VST3 with a coloured-noise "wind" generator. The UI shows 
 Get the latest build from **[Releases](https://github.com/LexLongcoding/NorthWindPhaser/releases/latest)**: Windows (VST3 + standalone), macOS (VST3 + AU + standalone, universal) and Linux.
 The **[User Manual (PDF)](docs/NorthWindPhaser-User-Manual.pdf)** covers installation, every control and sound recipes.
 
-Builds and releases are made by GitHub Actions (`.github/workflows/build.yml`). Push a tag such as `v1.0.1` to publish a new release.
+Builds and releases are made by GitHub Actions (`.github/workflows/build.yml`). To publish a new release, bump the number in `VERSION`, update `docs/RELEASE_NOTES.md` and push to `main`. The workflow tags the commit and attaches the builds.
 
 ## Building on Windows (for Cubase)
 

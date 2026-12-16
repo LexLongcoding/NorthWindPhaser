@@ -81,19 +81,42 @@ jobs:
   release:
     name: Publish release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Releases are driven by the VERSION file: when main is pushed with a
+    # version that has no release yet, this job tags the commit and publishes.
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
+
+      - name: Decide whether to release
+        id: ver
+        run: |
+          TAG="v$(head -n1 VERSION | tr -d '[:space:]')"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists - nothing to publish."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/download-artifact@v4
+        if: steps.ver.outputs.publish == 'true'
         with:
           path: dist
           merge-multiple: true
+
       - name: Create GitHub release
+        if: steps.ver.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          name: North Wind Phaser ${{ github.ref_name }}
+          tag_name: ${{ steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: North Wind Phaser ${{ steps.ver.outputs.tag }}
           body_path: docs/RELEASE_NOTES.md
+          make_latest: true
           files: |
             dist/*.zip
             docs/NorthWindPhaser-User-Manual.pdf
