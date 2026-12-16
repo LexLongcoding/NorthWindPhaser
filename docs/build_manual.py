@@ -121,7 +121,7 @@ def draw_cover(c, doc):
     c.setFont("Body", 12)
     c.drawString(0.74 * inch, ph - 2.4 * inch, "User Manual  \u00b7  Version " + VERSION)
     c.setFont("Body", 10.5)
-    c.drawString(0.74 * inch, ph - 2.7 * inch, "4\u201324-stage phaser with a coloured-noise wind generator  \u00b7  VST3 / AU")
+    c.drawString(0.74 * inch, ph - 2.7 * inch, "4\u201324-stage phaser with a colored-noise wind generator  \u00b7  VST3 / AU")
 
     c.setFillColor(colors.HexColor("#7d8894"))
     c.setFont("Body", 9)
@@ -157,7 +157,7 @@ story = [NextPageTemplate("body"), PageBreak()]
 story += [
     P("Welcome", "h1"),
     P("North Wind Phaser is a stereo phaser that goes from a gentle, liquid shimmer to dense, metallic swirls "
-      "and resonant, aggressive sweeps. Its built-in <b>North Wind</b> generator adds coloured noise, from a light "
+      "and resonant, aggressive sweeps. Its built-in <b>North Wind</b> generator adds colored noise, from a light "
       "breeze to a howling gust. The noise can run through the phaser to make classic \u201cwind\u201d "
       "textures, or sit cleanly on top of the mix."),
     P("Highlights", "h2"),
@@ -210,6 +210,7 @@ story += [
     P("Quick Start", "h1"),
     P("Put North Wind Phaser on a pad, synth or guitar track and press play. From the defaults:"),
     B("<b>Pick a mode.</b> Start with <b>CLASSIC 4</b> for a gentle swirl, or <b>8-STAGE</b> for a stronger sweep."),
+    B("<b>Or start from a preset:</b> click the preset name at the top of the window and pick one of the 15 factory presets."),
     B("<b>Turn INTENSITY</b> to taste: left for a subtle shimmer, right for a deep, resonant phase."),
     B("<b>Set RATE</b> (or press <b>SYNC</b> and choose a division) to control how fast it sweeps."),
     B("<b>Leave MIX at 50%</b> for the deepest notches. Lower it for a gentler effect."),
@@ -218,16 +219,62 @@ story += [
     callout("<b>Tip:</b> double-click any knob or fader to return it to its default. Hover over or drag a control "
             "and its exact value appears on the bottom line of the LCD."),
     P("Interface overview", "h2"),
-    img("ui.png", W * 0.56),
+    img("ui.png", W * 0.42),
     P("The main window. Phaser controls are on the left, the North Wind generator and output faders are on the right.", "caption"),
     table([["Area", "What\u2019s there"],
+           ["Preset bar", "Preset name (click for the list), previous/next arrows, SAVE and DELETE."],
            ["Scene", "Mountain horizon with the animated pine and wind streaks. Purely visual, but it shows how much movement the effect is making."],
            ["LCD + lights", "Current mode, rate, feedback, mix, a live response curve and the value of the control you\u2019re touching. Six lights show activity."],
            ["Mode bar", "Seven buttons that select the phaser mode."],
            ["Main knobs", "Intensity, Rate, Depth, Centre, Feedback and Stereo."],
            ["Mode row", "Controls that only apply to some modes. Inactive ones are dimmed."],
-           ["Right panel", "North Wind noise colour, Gust, Follow and Routing, plus the Wind, Mix and Output faders."]],
+           ["Right panel", "North Wind noise color, Gust, Follow and Routing, plus the Wind, Mix and Output faders."]],
           [0.22, 0.78]),
+]
+
+# 3b. Presets -------------------------------------------------------------------------
+story += [
+    PageBreak(),
+    P("Presets", "h1"),
+    P("The preset bar sits at the top right of the window. Click the preset name to open the list, or use the "
+      "<b>&lt;</b> and <b>&gt;</b> arrows to step through presets one at a time. An asterisk after the name "
+      "(for example <font name='Mono'>Blizzard *</font>) means you have changed a control since the preset was loaded."),
+    img("presets.png", W * 0.5),
+    P("The preset list, with the factory presets first and your own presets below.", "caption"),
+    P("Saving your own presets", "h2"),
+    B("Set the controls the way you want, then click <b>SAVE</b>."),
+    B("Type a name and press <b>Enter</b> (or click <b>OK</b>). Press <b>Esc</b> or click <b>CANCEL</b> to back out."),
+    B("Saving with the name of an existing user preset overwrites it. When a user preset is loaded, SAVE suggests its name, so updating it is one click."),
+    B("To delete a user preset, load it and click <b>DELETE</b>, then click <b>SURE?</b> within three seconds. Factory presets can\u2019t be deleted."),
+    P("User presets are stored as <font name='Mono'>.nwpreset</font> files in "
+      "<font name='Mono'>Documents/North Wind Audio/North Wind Phaser/Presets</font>, so every project and every "
+      "instance of the plug-in can use them, and you can back them up or share them by copying the files."),
+    P("Presets in Cubase", "h2"),
+    P("The plug-in\u2019s preset list is also its program list, so Cubase\u2019s preset field in the plug-in window "
+      "always shows the same preset as the plug-in: pick a preset in either place and the other follows. "
+      "Your project remembers which preset was loaded, together with any changes you made after loading it."),
+    callout("<b>Note:</b> Cubase reads the length of a plug-in\u2019s program list when the plug-in loads, so the list has "
+            "16 spare user slots, shown as <i>(empty)</i>. A preset you save appears in the plug-in\u2019s own list straight away. "
+            "If you save more than 16 new presets in one session, reload the plug-in to see the extra ones in Cubase\u2019s list."),
+    P("Factory presets", "h2"),
+    table([["Preset", "Character"],
+           ["INIT", "All controls at their defaults. A clean starting point."],
+           ["Gentle Breeze", "CLASSIC 4, slow and subtle. Good on keys and clean guitar."],
+           ["Liquid Glass", "CLASSIC 4 with more feedback and a wide stereo image."],
+           ["Arctic Swirl", "12-STAGE, slow and deep swirl for pads."],
+           ["Frozen Lake", "8-STAGE, very slow sweep with a breath of pink wind through the phaser."],
+           ["Steel Aurora", "DENSE (24), metallic and shimmering."],
+           ["Glacier Grind", "DENSE (20), synced to 2 bars with negative feedback."],
+           ["Howling Jet", "FEEDBACK mode, the classic resonant jet sweep."],
+           ["Negative Pole", "FEEDBACK mode with negative feedback: hollow and sharp."],
+           ["Snowdrift Envelope", "ENVELOPE mode, smooth and touch-sensitive."],
+           ["Frostbite Funk", "ENVELOPE mode, fast and squelchy for bass and plucks."],
+           ["Ice Steps", "STEP mode, 1/16 steps with a short glide."],
+           ["Crystal Sequencer", "STEP mode, 16 gliding 1/8 steps."],
+           ["Tempo Tide", "8-STAGE synced to one bar, 180\u00b0 stereo."],
+           ["Blizzard", "12-STAGE, fast sweep with gusty brown wind."],
+           ["North Wind", "8-STAGE with pink wind that gusts and follows your playing."]],
+          [0.28, 0.72]),
 ]
 
 # 4. Modes ---------------------------------------------------------------------------
@@ -284,7 +331,7 @@ story += [
 
 # 6. Wind ----------------------------------------------------------------------------
 wind_table = table([["Control", "Description"],
-                    ["WHITE / PINK / BROWN", "Noise colour. White is bright and hissy, pink is balanced like natural wind, and brown is deep and rumbling. All three are level-matched."],
+                    ["WHITE / PINK / BROWN", "Noise color. White is bright and hissy, pink is balanced like natural wind, and brown is deep and rumbling. All three are level-matched."],
                     ["GUST", "At 0% the wind is steady. Turning it up adds random swells and a resonant filter that sweeps with each gust, which makes the whistle of wind through trees."],
                     ["FOLLOW", "At 0% the wind blows all the time. At 100% it only blows while you play: the noise follows the input level, so it stops in the gaps."],
                     ["ROUTING", "INTO PHASER: the noise goes through the phaser and gets swept along with your sound, the classic \u201cwind\u201d texture. "
@@ -367,7 +414,8 @@ story += [
            ["Sample rates", "Any rate supported by the host (44.1\u2013192 kHz tested)"],
            ["Phaser core", "Up to 24 first-order all-pass stages per channel, with coefficients interpolated every 32 samples for zipper-free sweeps"],
            ["Noise", "Xorshift white noise; Paul Kellet pink filter; leaky-integrator brown; state-variable gust filter"],
-           ["Parameters", "21, all automatable. Settings are saved with your project."],
+           ["Parameters", "21, all automatable. Settings and the loaded preset are saved with your project."],
+           ["Presets", "15 factory presets plus INIT. User presets are XML files (.nwpreset) in Documents/North Wind Audio/North Wind Phaser/Presets."],
            ["Built with", "JUCE 8 (C++17)"]],
           [0.25, 0.75]),
     P("Clean shutdown", "h2"),

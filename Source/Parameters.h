@@ -21,7 +21,8 @@ namespace ID
     inline constexpr const char* envSpeed    = "envSpeed";
     inline constexpr const char* steps       = "steps";
     inline constexpr const char* glide       = "glide";
-    inline constexpr const char* noiseColour = "noiseColour";
+    // ID string keeps its original spelling so existing projects and automation still load.
+    inline constexpr const char* noiseColor  = "noiseColour";
     inline constexpr const char* noiseLevel  = "noiseLevel";
     inline constexpr const char* noiseGust   = "noiseGust";
     inline constexpr const char* noiseFollow = "noiseFollow";
@@ -57,7 +58,7 @@ inline const juce::StringArray& modeTaglines()
 }
 
 inline const juce::StringArray& densityNames()  { static const juce::StringArray n { "16", "20", "24" }; return n; }
-inline const juce::StringArray& colourNames()   { static const juce::StringArray n { "White", "Pink", "Brown" }; return n; }
+inline const juce::StringArray& colorNames()   { static const juce::StringArray n { "White", "Pink", "Brown" }; return n; }
 inline const juce::StringArray& divisionNames()
 {
     static const juce::StringArray n { "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32" };
@@ -137,7 +138,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { ID::glide, 1 }, "Glide",
         NormalisableRange<float> (0.0f, 1.0f), 0.15f, AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
 
-    p.push_back (std::make_unique<AudioParameterChoice> (ParameterID { ID::noiseColour, 1 }, "Wind Colour", colourNames(), 1));
+    p.push_back (std::make_unique<AudioParameterChoice> (ParameterID { ID::noiseColor, 1 }, "Wind Color", colorNames(), 1));
     p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { ID::noiseLevel, 1 }, "Wind Level",
         NormalisableRange<float> (0.0f, 1.0f), 0.0f, AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
     p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { ID::noiseGust, 1 }, "Wind Gust",

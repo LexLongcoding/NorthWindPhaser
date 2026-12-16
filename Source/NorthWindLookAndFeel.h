@@ -2,7 +2,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-namespace nwp::colours
+namespace nwp::colors
 {
     inline const juce::Colour skyTop      { 0xff08111d };
     inline const juce::Colour skyMid      { 0xff15283f };
@@ -47,7 +47,7 @@ class NorthWindLookAndFeel final : public juce::LookAndFeel_V4
 public:
     NorthWindLookAndFeel()
     {
-        using namespace colours;
+        using namespace colors;
         setColour (juce::Slider::textBoxTextColourId, labelText);
         setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
         setColour (juce::TextButton::buttonColourId, juce::Colour (0xff1b2734));
@@ -61,7 +61,7 @@ public:
     void drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height, float pos,
                            float startAngle, float endAngle, juce::Slider& slider) override
     {
-        using namespace colours;
+        using namespace colors;
         const auto bounds = juce::Rectangle<float> ((float) x, (float) y, (float) width, (float) height).reduced (2.0f);
         const float size   = juce::jmin (bounds.getWidth(), bounds.getHeight());
         const auto  centre = bounds.getCentre();
@@ -139,7 +139,7 @@ public:
     void drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height, float sliderPos,
                            float, float, const juce::Slider::SliderStyle style, juce::Slider& slider) override
     {
-        using namespace colours;
+        using namespace colors;
         if (style != juce::Slider::LinearVertical)
         {
             LookAndFeel_V4::drawLinearSlider (g, x, y, width, height, sliderPos, 0, 0, style, slider);
@@ -198,7 +198,7 @@ public:
     void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&,
                                bool over, bool down) override
     {
-        using namespace colours;
+        using namespace colors;
         auto r = b.getLocalBounds().toFloat().reduced (1.0f);
         const bool on = b.getToggleState();
 
@@ -236,7 +236,7 @@ public:
 
     void drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool) override
     {
-        using namespace colours;
+        using namespace colors;
         const bool on = b.getToggleState();
         g.setColour (on ? silverLight : labelText.withAlpha (0.85f));
         g.setFont (uiFont (juce::jmin (b.getWidth() < 90 ? 10.5f : 12.0f, (float) b.getHeight() * 0.48f), true, 0.04f));

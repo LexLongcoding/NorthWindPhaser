@@ -48,8 +48,8 @@ struct AllpassChain
 };
 
 //==============================================================================
-/** Fast decorrelated noise source with white / pink / brown colouring. */
-struct ColouredNoise
+/** Fast decorrelated noise source with white / pink / brown coloring. */
+struct ColoredNoise
 {
     uint32_t seed = 0x9E3779B9u;
     float b0 = 0, b1 = 0, b2 = 0, brown = 0;
@@ -62,14 +62,14 @@ struct ColouredNoise
         return (float) (int32_t) seed * (1.0f / 2147483648.0f);
     }
 
-    // colour: 0 white, 1 pink, 2 brown. Output is roughly RMS-matched (~0.3 RMS).
-    inline float next (int colour) noexcept
+    // color: 0 white, 1 pink, 2 brown. Output is roughly RMS-matched (~0.3 RMS).
+    inline float next (int color) noexcept
     {
         const float w = white();
-        if (colour == 0)
+        if (color == 0)
             return w * 0.52f;
 
-        if (colour == 1)
+        if (color == 1)
         {
             b0 = 0.99765f * b0 + w * 0.0990460f;   // Paul Kellet "economy" pink filter
             b1 = 0.96300f * b1 + w * 0.2965164f;

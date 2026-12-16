@@ -36,7 +36,7 @@ void drawPineSilhouette (juce::Graphics& g, float x, float baseY, float h)
 void drawScrew (juce::Graphics& g, float cx, float cy)
 {
     auto r = juce::Rectangle<float> (9.0f, 9.0f).withCentre ({ cx, cy });
-    juce::ColourGradient cg (colours::silverLight, r.getX(), r.getY(), colours::silverDark, r.getRight(), r.getBottom(), false);
+    juce::ColourGradient cg (colors::silverLight, r.getX(), r.getY(), colors::silverDark, r.getRight(), r.getBottom(), false);
     g.setGradientFill (cg);
     g.fillEllipse (r);
     g.setColour (juce::Colour (0x80000000));
@@ -52,7 +52,7 @@ constexpr float spreadForMode[numModes] { 0.0f, 0.0f, 0.25f, 1.2f, 0.0f, 0.0f, 0
 //==============================================================================
 void Background::paint (juce::Graphics& g)
 {
-    using namespace colours;
+    using namespace colors;
     const float w = (float) getWidth();
     const float sh = (float) sceneHeight;
 
@@ -190,7 +190,7 @@ void Background::paint (juce::Graphics& g)
         auto f = rr.toFloat();
         g.setColour (juce::Colours::black.withAlpha (0.25f));
         g.fillRoundedRectangle (f, 8.0f);
-        g.setColour (colours::silver.withAlpha (0.16f));
+        g.setColour (colors::silver.withAlpha (0.16f));
         g.drawRoundedRectangle (f.reduced (0.5f), 8.0f, 1.0f);
     };
     section (phaserArea);
@@ -322,7 +322,7 @@ juce::Path WindScene::makeTree (float baseX, float baseY, float height, float b,
 
 void WindScene::paint (juce::Graphics& g)
 {
-    using namespace colours;
+    using namespace colors;
 
     // wind streaks / snow
     for (auto& p : particles)
@@ -360,7 +360,7 @@ void WindScene::paint (juce::Graphics& g)
 //==============================================================================
 void LcdDisplay::paint (juce::Graphics& g)
 {
-    using namespace colours;
+    using namespace colors;
     auto r = getLocalBounds().toFloat();
 
     // bezel
@@ -497,6 +497,114 @@ void LcdDisplay::paint (juce::Graphics& g)
 }
 
 //==============================================================================
+// PresetDisplay
+//==============================================================================
+void PresetDisplay::setText (const juce::String& name, bool modified, bool open)
+{
+    if (name == text && modified == isModified && open == isOpen)
+        return;
+    text = name; isModified = modified; isOpen = open;
+    repaint();
+}
+
+void PresetDisplay::paint (juce::Graphics& g)
+{
+    using namespace colors;
+    auto r = getLocalBounds().toFloat().reduced (0.5f);
+    g.setColour (juce::Colour (0xff070b10));
+    g.fillRoundedRectangle (r, 4.0f);
+    auto screen = r.reduced (2.5f);
+    juce::ColourGradient bl (lcdLight, screen.getX(), screen.getY(), lcdDark, screen.getX(), screen.getBottom(), false);
+    g.setGradientFill (bl);
+    g.fillRoundedRectangle (screen, 2.5f);
+    g.setColour ((isMouseOver() || isOpen) ? iceBlue : silver.withAlpha (0.4f));
+    g.drawRoundedRectangle (r, 4.0f, 1.0f);
+
+    auto content = screen.reduced (8.0f, 0.0f);
+    // open/close arrow
+    auto arrowArea = content.removeFromRight (12.0f);
+    juce::Path arrow;
+    const float cx = arrowArea.getCentreX(), cy = arrowArea.getCentreY();
+    if (isOpen) arrow.addTriangle (cx - 4.0f, cy + 2.5f, cx + 4.0f, cy + 2.5f, cx, cy - 2.5f);
+    else        arrow.addTriangle (cx - 4.0f, cy - 2.5f, cx + 4.0f, cy - 2.5f, cx, cy + 2.5f);
+    g.setColour (lcdInk.withAlpha (0.8f));
+    g.fillPath (arrow);
+
+    g.setColour (lcdInk);
+    g.setFont (lcdFont (13.0f, true));
+    g.drawFittedText (text + (isModified ? " *" : ""), content.toNearestInt(), juce::Justification::centredLeft, 1, 0.8f);
+}
+
+//==============================================================================
+// PresetBrowser
+//==============================================================================
+PresetBrowser::PresetBrowser()
+{
+    list.setModel (this);
+    list.setRowHeight (20);
+    list.setColour (juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
+    list.setColour (juce::ListBox::outlineColourId, juce::Colours::transparentBlack);
+    list.getVerticalScrollBar().setColour (juce::ScrollBar::thumbColourId, colors::iceBlueDim);
+    addAndMakeVisible (list);
+}
+
+void PresetBrowser::setEntries (std::vector<Entry> e, int selectedIndex)
+{
+    entries = std::move (e);
+    selected = selectedIndex;
+    list.updateContent();
+    list.repaint();
+    for (int row = 0; row < (int) entries.size(); ++row)
+        if (! entries[(size_t) row].header && entries[(size_t) row].index == selected)
+            list.scrollToEnsureRowIsOnscreen (row);
+}
+
+void PresetBrowser::paint (juce::Graphics& g)
+{
+    using namespace colors;
+    auto r = getLocalBounds().toFloat().reduced (0.5f);
+    g.setColour (juce::Colours::black.withAlpha (0.45f));
+    g.fillRoundedRectangle (r.translated (0.0f, 3.0f), 6.0f);
+    juce::ColourGradient bg (juce::Colour (0xff17212d), 0, 0, juce::Colour (0xff0d141c), 0, r.getBottom(), false);
+    g.setGradientFill (bg);
+    g.fillRoundedRectangle (r, 6.0f);
+    g.setColour (iceBlue.withAlpha (0.6f));
+    g.drawRoundedRectangle (r, 6.0f, 1.0f);
+}
+
+void PresetBrowser::resized() { list.setBounds (getLocalBounds().reduced (6)); }
+
+void PresetBrowser::paintListBoxItem (int row, juce::Graphics& g, int w, int h, bool)
+{
+    using namespace colors;
+    if (! juce::isPositiveAndBelow (row, (int) entries.size()))
+        return;
+    const auto& e = entries[(size_t) row];
+    if (e.header)
+    {
+        g.setColour (iceBlue.withAlpha (e.index == -1 ? 0.9f : 0.5f));
+        g.setFont (uiFont (e.index == -1 ? 10.5f : 11.0f, e.index == -1, 0.12f));
+        g.drawText (e.text, 6, 0, w - 12, h, juce::Justification::bottomLeft, true);
+        return;
+    }
+    const bool isSel = e.index == selected;
+    if (isSel)
+    {
+        g.setColour (iceBlue.withAlpha (0.22f));
+        g.fillRoundedRectangle (1.0f, 1.0f, (float) w - 2.0f, (float) h - 2.0f, 3.0f);
+    }
+    g.setColour (isSel ? silverLight : labelText);
+    g.setFont (uiFont (12.5f, isSel));
+    g.drawText (e.text, 14, 0, w - 20, h, juce::Justification::centredLeft, true);
+}
+
+void PresetBrowser::listBoxItemClicked (int row, const juce::MouseEvent&)
+{
+    if (juce::isPositiveAndBelow (row, (int) entries.size()) && ! entries[(size_t) row].header && onSelect)
+        onSelect (entries[(size_t) row].index);
+}
+
+//==============================================================================
 // LedStrip
 //==============================================================================
 void LedStrip::setLevels (const std::array<float, 6>& v)
@@ -509,7 +617,7 @@ void LedStrip::setLevels (const std::array<float, 6>& v)
 
 void LedStrip::paint (juce::Graphics& g)
 {
-    using namespace colours;
+    using namespace colors;
     static constexpr const char* names[6] { "LFO", "ENV", "STEP", "SYNC", "WIND", "PEAK" };
     const float rowH = (float) getHeight() / 6.0f;
     g.setFont (uiFont (10.5f, true, 0.12f));
@@ -569,7 +677,7 @@ NorthWindPhaserEditor::NorthWindPhaserEditor (NorthWindPhaserProcessor& p)
 
     setupChoiceButtons (modeButtons, modeNames(), 1001, ID::mode, modeAttachment);
     setupChoiceButtons (densityButtons, densityNames(), 1002, ID::density, densityAttachment);
-    setupChoiceButtons (colourButtons, { "WHITE", "PINK", "BROWN" }, 1003, ID::noiseColour, colourAttachment);
+    setupChoiceButtons (colorButtons, { "WHITE", "PINK", "BROWN" }, 1003, ID::noiseColor, colorAttachment);
 
     for (auto* b : { &syncButton, &preButton })
     {
@@ -582,8 +690,8 @@ NorthWindPhaserEditor::NorthWindPhaserEditor (NorthWindPhaserProcessor& p)
     // Division stepper (no popup menus anywhere in this UI)
     divisionLabel.setJustificationType (juce::Justification::centred);
     divisionLabel.setFont (lcdFont (13.0f, true));
-    divisionLabel.setColour (juce::Label::backgroundColourId, colours::lcdDark);
-    divisionLabel.setColour (juce::Label::textColourId, colours::lcdInk);
+    divisionLabel.setColour (juce::Label::backgroundColourId, colors::lcdDark);
+    divisionLabel.setColour (juce::Label::textColourId, colors::lcdInk);
     divisionLabel.setColour (juce::Label::outlineColourId, juce::Colours::black);
     addAndMakeVisible (divisionLabel);
     addAndMakeVisible (divDown);
@@ -604,6 +712,48 @@ NorthWindPhaserEditor::NorthWindPhaserEditor (NorthWindPhaserProcessor& p)
     divDown.onClick = [stepDivision] { stepDivision (-1); };
     divUp.onClick   = [stepDivision] { stepDivision (1); };
 
+    // ---- preset bar ----------------------------------------------------------
+    presetDisplay.setComponentID ("presetDisplay");
+    addAndMakeVisible (presetDisplay);
+    for (auto* b : { &presetPrev, &presetNext, &presetSave, &presetDelete })
+        addAndMakeVisible (*b);
+    presetDisplay.onClick = [this] { showBrowser (! presetBrowser.isVisible()); };
+    presetPrev.onClick    = [this] { stepPreset (-1); };
+    presetNext.onClick    = [this] { stepPreset (1); };
+    presetSave.onClick    = [this] { if (saving) finishSave (true); else beginSave(); };
+    presetDelete.onClick  = [this]
+    {
+        if (saving) { finishSave (false); return; }
+        const int idx = proc.getCurrentPresetIndex();
+        if (! proc.isUserPreset (idx)) return;
+        if (deleteArmTicks == 0) { deleteArmTicks = 90; presetDelete.setButtonText ("SURE?"); return; }   // click again within 3 s
+        deleteArmTicks = 0;
+        presetDelete.setButtonText ("DELETE");
+        proc.deleteUserPreset (idx);
+        updatePresetBar (true);
+    };
+
+    presetNameEditor.setFont (lcdFont (13.0f, true));
+    presetNameEditor.setJustification (juce::Justification::centredLeft);
+    presetNameEditor.setIndents (8, 4);
+    presetNameEditor.setInputRestrictions (40);
+    presetNameEditor.setTextToShowWhenEmpty ("Name your preset", colors::lcdInk.withAlpha (0.45f));
+    presetNameEditor.setColour (juce::TextEditor::backgroundColourId, colors::lcdLight);
+    presetNameEditor.setColour (juce::TextEditor::textColourId, colors::lcdInk);
+    presetNameEditor.setColour (juce::TextEditor::highlightColourId, colors::iceBlueDim.withAlpha (0.5f));
+    presetNameEditor.setColour (juce::TextEditor::highlightedTextColourId, colors::lcdInk);
+    presetNameEditor.setColour (juce::CaretComponent::caretColourId, colors::lcdInk);
+    presetNameEditor.setColour (juce::TextEditor::outlineColourId, colors::iceBlue);
+    presetNameEditor.setColour (juce::TextEditor::focusedOutlineColourId, colors::iceBlue);
+    presetNameEditor.onReturnKey = [this] { finishSave (true); };
+    presetNameEditor.onEscapeKey = [this] { finishSave (false); };
+    addChildComponent (presetNameEditor);
+
+    browserBackdrop.onClick = [this] { showBrowser (false); };
+    presetBrowser.onSelect  = [this] (int index) { proc.selectPreset (index); showBrowser (false); updatePresetBar (true); };
+    addChildComponent (browserBackdrop);
+    addChildComponent (presetBrowser);
+
     namedSliders = { { &intensity, "INTENSITY" }, { &rate, "RATE" }, { &depth, "DEPTH" }, { &centre, "CENTRE" },
                      { &feedback, "FEEDBACK" }, { &stereo, "STEREO" }, { &envSens, "ENV SENS" }, { &envSpeed, "ENV SPEED" },
                      { &steps, "STEPS" }, { &glide, "GLIDE" }, { &gust, "GUST" }, { &follow, "FOLLOW" },
@@ -619,11 +769,12 @@ NorthWindPhaserEditor::~NorthWindPhaserEditor()
     // Order matters for a clean host shutdown:
     // 1) stop the only timer so no callback can fire into a half-destroyed editor
     stopTimer();
+    presetBrowser.onSelect = nullptr;
     // 2) release attachments explicitly (they unregister parameter listeners)
     divisionAttachment.reset();
     modeAttachment.reset();
     densityAttachment.reset();
-    colourAttachment.reset();
+    colorAttachment.reset();
     syncAttachment.reset();
     preAttachment.reset();
     sliderAttachments.clear();
@@ -687,6 +838,16 @@ void NorthWindPhaserEditor::resized()
     const juce::Rectangle<int> phaserArea (14, 218, 600, 394), windArea (626, 218, 300, 394);
     background.setSections (phaserArea, windArea);
 
+    // preset bar (top right of the scene, above the pine)
+    presetPrev.setBounds (466, 16, 26, 26);
+    presetDisplay.setBounds (494, 16, 250, 26);
+    presetNext.setBounds (746, 16, 26, 26);
+    presetSave.setBounds (780, 16, 60, 26);
+    presetDelete.setBounds (844, 16, 70, 26);
+    presetNameEditor.setBounds (presetDisplay.getBounds());
+    browserBackdrop.setBounds (getLocalBounds());
+    presetBrowser.setBounds (494, 46, 250, 394);
+
     lcd.setBounds (26, 230, 474, 124);
     leds.setBounds (510, 232, 96, 120);
 
@@ -734,9 +895,9 @@ void NorthWindPhaserEditor::resized()
     label ("16 / 20 / 24 STAGES", { 296, 584, 128, 12 }, 8.5f);
 
     // wind section
-    label ("NORTH WIND  -  COLOURED NOISE", { 636, 226, 280, 14 }, 11.0f);
-    for (int i = 0; i < colourButtons.size(); ++i)
-        colourButtons[i]->setBounds (638 + i * 94, 248, 90, 26);
+    label ("NORTH WIND  -  COLORED NOISE", { 636, 226, 280, 14 }, 11.0f);
+    for (int i = 0; i < colorButtons.size(); ++i)
+        colorButtons[i]->setBounds (638 + i * 94, 248, 90, 26);
 
     gust.setBounds (652, 292, 72, 72);
     label ("GUST", { 638, 366, 100, 14 });
@@ -825,7 +986,7 @@ void NorthWindPhaserEditor::timerCallback()
     }
     const int lvlPct = juce::roundToInt (windLevel.getValue() * 100.0);
     st.windText = lvlPct == 0 ? juce::String ("WIND  calm")
-                              : "WIND " + colourNames()[colourAttachment != nullptr ? juce::jlimit (0, 2, (int) proc.apvts.getRawParameterValue (ID::noiseColour)->load()) : 0].toUpperCase()
+                              : "WIND " + colorNames()[colorAttachment != nullptr ? juce::jlimit (0, 2, (int) proc.apvts.getRawParameterValue (ID::noiseColor)->load()) : 0].toUpperCase()
                                     + " " + juce::String (lvlPct) + "%" + (preButton.getToggleState() ? " >PH" : " >OUT");
     lcd.setState (st);
 
@@ -842,4 +1003,105 @@ void NorthWindPhaserEditor::timerCallback()
     leds.setLevels (led);
 
     preButton.setButtonText (preButton.getToggleState() ? "INTO PHASER" : "POST MIX");
+
+    if (deleteArmTicks > 0 && --deleteArmTicks == 0)
+        presetDelete.setButtonText ("DELETE");
+    updatePresetBar();
+}
+
+//==============================================================================
+// Preset bar
+//==============================================================================
+void NorthWindPhaserEditor::updatePresetBar (bool force)
+{
+    const int version = proc.getPresetListVersion();
+    const int index = proc.getCurrentPresetIndex();
+    const bool modified = proc.isPresetModified();
+    if (! force && version == shownPresetVersion && index == shownPresetIndex && modified == shownModified)
+        return;
+
+    shownPresetVersion = version;
+    shownPresetIndex = index;
+    shownModified = modified;
+
+    presetDisplay.setText (proc.getCurrentPresetName(), modified, presetBrowser.isVisible());
+    const bool canDelete = proc.isUserPreset (index) && ! saving;
+    presetDelete.setEnabled (canDelete || saving);
+    presetDelete.setAlpha ((canDelete || saving) ? 1.0f : 0.35f);
+    if (! canDelete && deleteArmTicks > 0) { deleteArmTicks = 0; presetDelete.setButtonText ("DELETE"); }
+
+    if (presetBrowser.isVisible())
+        showBrowser (true);   // refresh the list contents
+}
+
+void NorthWindPhaserEditor::stepPreset (int delta)
+{
+    const int n = proc.getNumPresets();
+    if (n <= 0) return;
+    int idx = proc.getCurrentPresetIndex();
+    idx = idx < 0 ? (delta > 0 ? 0 : n - 1) : (idx + delta + n) % n;
+    proc.selectPreset (idx);
+    updatePresetBar (true);
+}
+
+void NorthWindPhaserEditor::showBrowser (bool show)
+{
+    if (show)
+    {
+        if (saving) finishSave (false);
+        proc.rescanUserPresets();      // pick up presets saved by other instances
+        std::vector<PresetBrowser::Entry> entries;
+        entries.push_back ({ "FACTORY", -1, true });
+        for (int i = 0; i < numFactoryPresets; ++i)
+            entries.push_back ({ proc.getProgramName (i), i, false });
+        entries.push_back ({ "USER", -1, true });
+        if (proc.getNumPresets() == numFactoryPresets)
+            entries.push_back ({ "none yet - press SAVE", -2, true });
+        for (int i = numFactoryPresets; i < proc.getNumPresets(); ++i)
+            entries.push_back ({ proc.getProgramName (i), i, false });
+        presetBrowser.setEntries (std::move (entries), proc.getCurrentPresetIndex());
+        shownPresetVersion = proc.getPresetListVersion();
+        if (! presetBrowser.isVisible())
+        {
+            browserBackdrop.setVisible (true);
+            browserBackdrop.toFront (false);
+            presetBrowser.setVisible (true);
+            presetBrowser.toFront (false);
+        }
+    }
+    else
+    {
+        presetBrowser.setVisible (false);
+        browserBackdrop.setVisible (false);
+    }
+    presetDisplay.setText (proc.getCurrentPresetName(), proc.isPresetModified(), show);
+}
+
+void NorthWindPhaserEditor::beginSave()
+{
+    showBrowser (false);
+    saving = true;
+    const int idx = proc.getCurrentPresetIndex();
+    // Suggest the current name when it's a user preset (quick overwrite); otherwise start fresh.
+    presetNameEditor.setText (proc.isUserPreset (idx) ? proc.getCurrentPresetName() : juce::String(), false);
+    presetNameEditor.setVisible (true);
+    presetNameEditor.toFront (true);
+    presetNameEditor.grabKeyboardFocus();
+    presetNameEditor.selectAll();
+    presetSave.setButtonText ("OK");
+    presetDelete.setButtonText ("CANCEL");
+    updatePresetBar (true);
+}
+
+void NorthWindPhaserEditor::finishSave (bool commit)
+{
+    if (! saving) return;
+    saving = false;
+    const auto name = presetNameEditor.getText().trim();
+    presetNameEditor.setVisible (false);
+    presetSave.setButtonText ("SAVE");
+    presetDelete.setButtonText ("DELETE");
+    if (commit && name.isNotEmpty())
+        proc.saveUserPreset (name);
+    updatePresetBar (true);
 }

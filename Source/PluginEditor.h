@@ -67,6 +67,58 @@ private:
 };
 
 //==============================================================================
+/** LCD-style preset name. Click to open the preset list. */
+class PresetDisplay final : public juce::Component
+{
+public:
+    PresetDisplay() { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
+    void setText (const juce::String& name, bool modified, bool open);
+    void paint (juce::Graphics&) override;
+    void mouseUp (const juce::MouseEvent& e) override { if (onClick && getLocalBounds().contains (e.getPosition())) onClick(); }
+    void mouseEnter (const juce::MouseEvent&) override { repaint(); }
+    void mouseExit (const juce::MouseEvent&) override  { repaint(); }
+    std::function<void()> onClick;
+
+private:
+    juce::String text { "INIT" };
+    bool isModified = false, isOpen = false;
+};
+
+//==============================================================================
+/** In-window preset list (a child component, not a desktop pop-up, so it can
+    never outlive the editor). */
+class PresetBrowser final : public juce::Component,
+                            private juce::ListBoxModel
+{
+public:
+    PresetBrowser();
+    ~PresetBrowser() override { list.setModel (nullptr); }
+
+    struct Entry { juce::String text; int index; bool header; };
+    void setEntries (std::vector<Entry> e, int selectedIndex);
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    std::function<void (int)> onSelect;
+
+private:
+    int getNumRows() override { return (int) entries.size(); }
+    void paintListBoxItem (int row, juce::Graphics&, int w, int h, bool selected) override;
+    void listBoxItemClicked (int row, const juce::MouseEvent&) override;
+
+    std::vector<Entry> entries;
+    int selected = -1;
+    juce::ListBox list;
+};
+
+/** Transparent layer behind the preset list: a click anywhere else closes it. */
+class ClickCatcher final : public juce::Component
+{
+public:
+    void mouseDown (const juce::MouseEvent&) override { if (onClick) onClick(); }
+    std::function<void()> onClick;
+};
+
+//==============================================================================
 class LedStrip final : public juce::Component
 {
 public:
@@ -98,6 +150,13 @@ private:
     void setupChoiceButtons (juce::OwnedArray<juce::TextButton>&, const juce::StringArray&, int groupId,
                              const char* paramId, std::unique_ptr<juce::ParameterAttachment>&);
 
+    // preset bar
+    void updatePresetBar (bool force = false);
+    void stepPreset (int delta);
+    void showBrowser (bool show);
+    void beginSave();
+    void finishSave (bool commit);
+
     NorthWindPhaserProcessor& proc;
 
     // Declared FIRST so it is destroyed LAST (after every component that uses it).
@@ -113,15 +172,23 @@ private:
     juce::Slider gust, follow;
     juce::Slider windLevel, mix, output;
 
-    juce::OwnedArray<juce::TextButton> modeButtons, densityButtons, colourButtons;
+    juce::OwnedArray<juce::TextButton> modeButtons, densityButtons, colorButtons;
     juce::TextButton syncButton { "SYNC" }, preButton { "INTO PHASER" };
     juce::TextButton divDown { "<" }, divUp { ">" };
     juce::Label divisionLabel;
 
+    nwp::PresetDisplay presetDisplay;
+    juce::TextButton presetPrev { "<" }, presetNext { ">" }, presetSave { "SAVE" }, presetDelete { "DELETE" };
+    juce::TextEditor presetNameEditor;
+    nwp::ClickCatcher browserBackdrop;
+    nwp::PresetBrowser presetBrowser;
+    int shownPresetVersion = -1, shownPresetIndex = -2, deleteArmTicks = 0;
+    bool shownModified = false, saving = false;
+
     // Attachments declared LAST so they are destroyed FIRST (before their controls).
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> sliderAttachments;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> syncAttachment, preAttachment;
-    std::unique_ptr<juce::ParameterAttachment> modeAttachment, densityAttachment, colourAttachment, divisionAttachment;
+    std::unique_ptr<juce::ParameterAttachment> modeAttachment, densityAttachment, colorAttachment, divisionAttachment;
 
     std::vector<std::pair<juce::Slider*, juce::String>> namedSliders;
     juce::Slider* lastTouched = nullptr;

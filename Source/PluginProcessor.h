@@ -4,6 +4,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Parameters.h"
 #include "PhaserDSP.h"
+#include "Presets.h"
 
 /** Values the audio thread publishes for the UI. Lock-free, read by a 30 Hz timer. */
 struct UiTelemetry
@@ -45,11 +46,43 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.5; }
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return "Default"; }
+    //==========================================================================
+    // Presets. The host's program list (Cubase's preset field) and the preset
+    // bar in the editor are the same list, so selecting in either one updates both.
+    //   0 .. numFactoryPresets-1           factory presets (INIT first)
+    //   numFactoryPresets .. +userSlots    user presets, alphabetical, then empty slots
+    int getNumPrograms() override;
+    int getCurrentProgram() override;
+    void setCurrentProgram (int index) override;
+    const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
+
+    /** Number of presets that actually exist (factory + user, no empty slots). */
+    int getNumPresets() const;
+    bool isFactoryPreset (int index) const noexcept { return index >= 0 && index < nwp::numFactoryPresets; }
+    bool isUserPreset (int index) const noexcept    { return index >= nwp::numFactoryPresets && index < getNumPresets(); }
+
+    /** Loads a preset from the editor and tells the host, so its preset field follows. */
+    void selectPreset (int index);
+    /** Saves the current settings as a user preset (overwrites one with the same name). */
+    bool saveUserPreset (const juce::String& name);
+    /** Deletes a user preset file. The current settings are kept. */
+    bool deleteUserPreset (int index);
+    /** Re-reads the user preset folder. */
+    void rescanUserPresets();
+
+    /** Index of the loaded preset, or -1 when the settings don't come from one. */
+    int getCurrentPresetIndex() const noexcept { return currentProgram; }
+    /** Name shown in the preset bar: the loaded preset (or "Custom" if none). */
+    juce::String getCurrentPresetName() const { return currentPresetName; }
+    /** True once any parameter differs from the loaded preset. Cheap enough to poll. */
+    bool isPresetModified() const;
+    /** Bumped whenever the preset list or the selection changes (polled by the editor). */
+    int getPresetListVersion() const noexcept { return presetListVersion; }
+
+    static juce::File getUserPresetFolder();
+    static void setUserPresetFolderOverride (const juce::File& folder);   // tests only
+    static constexpr const char* presetExtension = ".nwpreset";
 
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
@@ -58,10 +91,24 @@ public:
     UiTelemetry telemetry;
 
 private:
+    void loadPresetValues (int index);
+    void applyValues (const std::vector<float>& normalised);
+    std::vector<float> valuesForPreset (int index) const;
+    std::vector<float> currentValues() const;
+    int indexForName (const juce::String& name) const;
+    void notifyHostProgramChanged();
+
+    juce::Array<juce::File> userPresets;      // sorted by name
+    int userSlots = 0;                         // fixed per instance (the host's list size can't change)
+    int currentProgram = 0;                    // -1 = settings that match no preset
+    juce::String currentPresetName { "INIT" };
+    std::vector<float> loadedValues;           // normalised values of the loaded preset
+    int presetListVersion = 0;
+
     struct ChannelState
     {
         nwp::AllpassChain chain;
-        nwp::ColouredNoise noise;
+        nwp::ColoredNoise noise;
         nwp::WindFilter windFilter;
         float lastWet = 0.0f;
         float stepSmoothed = 0.5f;
@@ -87,7 +134,7 @@ private:
     std::atomic<float>* pDepth {}; std::atomic<float>* pCentre {}; std::atomic<float>* pFeedback {};
     std::atomic<float>* pStereo {}; std::atomic<float>* pMix {}; std::atomic<float>* pEnvSens {};
     std::atomic<float>* pEnvSpeed {}; std::atomic<float>* pSteps {}; std::atomic<float>* pGlide {};
-    std::atomic<float>* pNoiseColour {}; std::atomic<float>* pNoiseLevel {}; std::atomic<float>* pNoiseGust {};
+    std::atomic<float>* pNoiseColor {}; std::atomic<float>* pNoiseLevel {}; std::atomic<float>* pNoiseGust {};
     std::atomic<float>* pNoiseFollow {}; std::atomic<float>* pNoisePre {}; std::atomic<float>* pOutput {};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NorthWindPhaserProcessor)

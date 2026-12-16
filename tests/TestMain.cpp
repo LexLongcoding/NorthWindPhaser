@@ -31,12 +31,12 @@ static bool dspTests()
     const double sr = 48000.0;
     const int block = 512;
 
-    // ---- noise colour calibration (wind only, post, gust 0) ----
-    for (int colour = 0; colour < 3; ++colour)
+    // ---- noise color calibration (wind only, post, gust 0) ----
+    for (int color = 0; color < 3; ++color)
     {
         NorthWindPhaserProcessor p;
         p.prepareToPlay (sr, block);
-        setParam (p, nwp::ID::noiseColour, (float) colour);
+        setParam (p, nwp::ID::noiseColor, (float) color);
         setParam (p, nwp::ID::noiseLevel, 1.0f);
         setParam (p, nwp::ID::noiseGust, 0.0f);
         setParam (p, nwp::ID::noisePre, 0.0f);
@@ -51,7 +51,7 @@ static bool dspTests()
             if (b > 40)
                 for (int i = 0; i < block; ++i) { const float v = buf.getSample (0, i); sum += v * v; ++count; }
         }
-        std::printf ("noise colour %d  RMS %.1f dBFS\n", colour, 10.0 * std::log10 (sum / (double) count));
+        std::printf ("noise color %d  RMS %.1f dBFS\n", color, 10.0 * std::log10 (sum / (double) count));
     }
 
     // ---- every mode at extremes ----
@@ -108,6 +108,90 @@ static bool dspTests()
         std::printf ("state round trip: %s\n", pass ? "ok" : "FAIL");
         ok &= pass;
     }
+    return ok;
+}
+
+static float plain (NorthWindPhaserProcessor& p, const char* id) { return p.apvts.getRawParameterValue (id)->load(); }
+
+static bool presetTests()
+{
+    bool ok = true;
+    auto check = [&ok] (bool cond, const char* what) { std::printf ("preset: %-58s %s\n", what, cond ? "ok" : "FAIL"); ok &= cond; };
+
+    auto folder = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("nwp-preset-test");
+    folder.deleteRecursively();
+    NorthWindPhaserProcessor::setUserPresetFolderOverride (folder);
+
+    {
+        NorthWindPhaserProcessor p;
+        check (p.getNumPresets() == 16 && p.getNumPrograms() == 32, "16 factory presets, 16 spare user slots");
+        check (p.getProgramName (0) == "INIT" && p.getCurrentProgram() == 0, "INIT is program 0 and selected");
+        check (! p.isPresetModified(), "fresh instance is not modified");
+
+        // every factory preset loads, is unmodified afterwards, and plays cleanly
+        bool allClean = true;
+        juce::StringArray names;
+        for (int i = 0; i < nwp::numFactoryPresets; ++i)
+        {
+            NorthWindPhaserProcessor q;
+            q.prepareToPlay (48000.0, 512);
+            q.setCurrentProgram (i);
+            names.addIfNotAlreadyThere (q.getProgramName (i));
+            allClean &= q.getCurrentProgram() == i && ! q.isPresetModified() && q.getCurrentPresetName() == q.getProgramName (i);
+            juce::AudioBuffer<float> buf (2, 512); juce::MidiBuffer midi; int64_t pos = 0; float peak = 0.0f;
+            for (int b = 0; b < 200; ++b)
+            {
+                fillInput (buf, 48000.0, pos);
+                q.processBlock (buf, midi);
+                for (int ch = 0; ch < 2; ++ch)
+                    for (int s = 0; s < 512; ++s)
+                    {
+                        const float v = buf.getSample (ch, s);
+                        if (! std::isfinite (v)) allClean = false;
+                        peak = juce::jmax (peak, std::abs (v));
+                    }
+            }
+            std::printf ("  %2d %-20s peak %.2f\n", i, q.getProgramName (i).toRawUTF8(), peak);
+            allClean &= peak < 4.0f;
+        }
+        check (allClean && names.size() == 16, "factory presets load, unique names, stable audio");
+
+        p.setCurrentProgram (14);   // Blizzard via the host
+        check (p.getCurrentPresetName() == "Blizzard" && (int) plain (p, nwp::ID::noiseColor) == 2, "host program change loads Blizzard");
+        p.selectPreset (0);
+        check (p.getCurrentProgram() == 0 && std::abs (plain (p, nwp::ID::mix) - 0.5f) < 1e-4f, "UI selects INIT and host index follows");
+
+        setParam (p, nwp::ID::mode, 6.0f);
+        setParam (p, nwp::ID::steps, 11.0f);
+        check (p.isPresetModified(), "tweaking a knob marks the preset modified");
+
+        check (p.saveUserPreset ("My Steps"), "save user preset");
+        check (folder.getChildFile ("My Steps.nwpreset").existsAsFile(), "preset file written");
+        check (p.getNumPresets() == 17 && p.getCurrentProgram() == 16 && p.getProgramName (16) == "My Steps"
+               && ! p.isPresetModified(), "saved preset is selected in the program list");
+
+        p.selectPreset (0);
+        p.selectPreset (16);
+        check ((int) plain (p, nwp::ID::mode) == 6 && (int) plain (p, nwp::ID::steps) == 11, "user preset reloads its values");
+
+        setParam (p, nwp::ID::steps, 5.0f);
+        juce::MemoryBlock mb;
+        p.getStateInformation (mb);
+        NorthWindPhaserProcessor r;
+        r.setStateInformation (mb.getData(), (int) mb.getSize());
+        check (r.getCurrentPresetName() == "My Steps" && r.getCurrentProgram() == 16 && r.isPresetModified()
+               && (int) plain (r, nwp::ID::steps) == 5, "project reload keeps preset name, index and edits");
+
+        check (p.saveUserPreset ("Alpha"), "save second preset");
+        check (p.getProgramName (16) == "Alpha" && p.getProgramName (17) == "My Steps" && p.getCurrentProgram() == 16,
+               "user list stays alphabetical, selection follows");
+        check (p.deleteUserPreset (17) && p.getNumPresets() == 17 && p.getCurrentPresetName() == "Alpha"
+               && p.getCurrentProgram() == 16, "delete another preset keeps selection");
+        check (p.deleteUserPreset (16) && p.getNumPresets() == 16 && p.getCurrentPresetIndex() == -1, "delete current preset");
+        p.setCurrentProgram (20);
+        check (p.getCurrentPresetIndex() == -1, "empty host slot is ignored");
+    }
+    folder.deleteRecursively();
     return ok;
 }
 
@@ -174,6 +258,21 @@ static bool editorTests (const juce::File& snapshotFile)
         juce::PNGImageFormat().writeImageToStream (storm, so);
     }
 
+    // Preset list open (for a visual check of the browser)
+    if (auto* nwEd = dynamic_cast<NorthWindPhaserEditor*> (ed.get()))
+    {
+        proc.selectPreset (14);
+        mm.runDispatchLoopUntil (100);
+        if (auto* display = dynamic_cast<nwp::PresetDisplay*> (nwEd->findChildWithID ("presetDisplay")))
+            if (display->onClick) display->onClick();
+        mm.runDispatchLoopUntil (100);
+        auto shot = ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f);
+        auto f = snapshotFile.getSiblingFile ("preview_presets.png");
+        f.deleteFile();
+        juce::FileOutputStream po (f);
+        juce::PNGImageFormat().writeImageToStream (shot, po);
+    }
+
     const double tClose = juce::Time::getMillisecondCounterHiRes();
     proc.editorBeingDeleted (ed.get());
     ed.reset();
@@ -185,6 +284,7 @@ int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
     bool ok = dspTests();
+    ok &= presetTests();
     if (argc > 1)
         ok &= editorTests (juce::File (argv[1]));
     std::printf (ok ? "ALL TESTS PASSED\n" : "TESTS FAILED\n");

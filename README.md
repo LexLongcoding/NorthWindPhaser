@@ -1,6 +1,6 @@
 # North Wind Phaser
 
-A 4–24-stage phaser VST3 with a coloured-noise "wind" generator. The UI shows a mountain horizon, a pine tree that bends in the wind, silver knobs and faders, and a pale-blue LCD.
+A 4–24-stage phaser VST3 with a colored-noise "wind" generator. The UI shows a mountain horizon, a pine tree that bends in the wind, silver knobs and faders, and a pale-blue LCD.
 
 ![North Wind Phaser](docs/images/ui.png)
 
@@ -49,11 +49,19 @@ macOS: `cmake -B build -G Xcode` builds VST3, AU and Standalone.
 | | DEPTH, CENTRE | Sweep range (up to ±3 octaves) around the centre frequency |
 | | FEEDBACK | Bipolar. Positive and negative values give different notch patterns |
 | | STEREO | Phase offset of the right channel's LFO (0–180°) |
-| Wind | WHITE / PINK / BROWN | Noise colour (level-matched) |
+| Wind | WHITE / PINK / BROWN | Noise color (level-matched) |
 | | GUST | Random gusts that change the volume and sweep a resonant "whistle" filter |
 | | FOLLOW | The wind only blows while you play (it follows the input envelope) |
 | | ROUTING | INTO PHASER = the noise is phased with the signal; POST MIX = clean wind added after the phaser |
 | Faders | WIND / MIX / OUTPUT | Wind level, dry/wet mix (50% gives the deepest notches), output gain |
+
+## Presets
+
+The preset bar at the top right holds the preset name, `<` / `>` arrows, **SAVE** and **DELETE**. Click the name to open the preset list. A `*` after the name means a control has changed since the preset was loaded.
+
+* **15 factory presets + INIT:** Gentle Breeze, Liquid Glass, Arctic Swirl, Frozen Lake, Steel Aurora, Glacier Grind, Howling Jet, Negative Pole, Snowdrift Envelope, Frostbite Funk, Ice Steps, Crystal Sequencer, Tempo Tide, Blizzard and North Wind.
+* **User presets:** click SAVE, type a name, press Enter. They are stored as `.nwpreset` files in `Documents/North Wind Audio/North Wind Phaser/Presets` and are shared by every project. Load a user preset and click DELETE twice to remove it.
+* **Cubase:** the preset list is also the plug-in's VST3 program list, so Cubase's preset field always shows the preset selected in the plug-in, and choosing one in Cubase updates the plug-in. The project stores the loaded preset with any later edits. The list has 16 spare user slots (shown as *(empty)*) because Cubase reads the list length when the plug-in loads.
 
 Double-click any control to reset it to its default. The LCD shows the mode, the rate, the feedback, a live frequency-response curve, and the value of whichever control you're touching.
 
@@ -67,7 +75,7 @@ The editor is built to avoid the usual reasons a plugin UI hangs or crashes a ho
 * **No background threads, locks, `callAsync`, or modal loops.** The audio thread only writes `std::atomic` values, and the UI reads them.
 * **One `juce::Timer` (30 Hz).** It is the first thing stopped in the editor's destructor.
 * **Teardown order is fixed.** The destructor stops the timer, releases every parameter attachment explicitly, then detaches the LookAndFeel. The LookAndFeel is declared first among the members, so it is destroyed last.
-* **No popup menus, tooltip windows, or value bubbles.** These are desktop-level windows that can outlive the editor. Choices use buttons and a stepper.
+* **No popup menus, tooltip windows, or value bubbles.** These are desktop-level windows that can outlive the editor. Choices use buttons and a stepper, and the preset list is a child component inside the plug-in window.
 * **No parameter listeners in the editor.** Enable/disable state is polled from the parameter atomics, so nothing needs unregistering.
 * **No static `Font`/`Typeface`/`Image` objects.** Statics like these can be destroyed after JUCE shuts down when the DLL unloads.
 * **Light repainting.** The static artwork is cached (`setBufferedToImage`), and only the small animated regions repaint.
@@ -82,4 +90,4 @@ cmake --build build --target NorthWindPhaserTests
 ./build/NorthWindPhaserTests_artefacts/Release/NorthWindPhaserTests preview.png
 ```
 
-The harness runs every mode at intensity 0 and 1 and feedback −100/0/+100 with loud input and full wind. It checks that the output stays finite and bounded, that the noise colours are level-matched, and that state saves and restores correctly. It also stress-tests the editor's open/close cycle and writes UI snapshots.
+The harness runs every mode at intensity 0 and 1 and feedback −100/0/+100 with loud input and full wind. It checks that the output stays finite and bounded, that the noise colors are level-matched, and that state saves and restores correctly. It loads and plays every factory preset and checks saving, reloading, deleting and host program changes for user presets. It also stress-tests the editor's open/close cycle and writes UI snapshots.

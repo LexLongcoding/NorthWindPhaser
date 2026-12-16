@@ -15,8 +15,13 @@ NorthWindPhaserProcessor::NorthWindPhaserProcessor()
     pDepth = raw (ID::depth);         pCentre = raw (ID::centre);         pFeedback = raw (ID::feedback);
     pStereo = raw (ID::stereo);       pMix = raw (ID::mix);               pEnvSens = raw (ID::envSens);
     pEnvSpeed = raw (ID::envSpeed);   pSteps = raw (ID::steps);           pGlide = raw (ID::glide);
-    pNoiseColour = raw (ID::noiseColour); pNoiseLevel = raw (ID::noiseLevel); pNoiseGust = raw (ID::noiseGust);
+    pNoiseColor = raw (ID::noiseColor); pNoiseLevel = raw (ID::noiseLevel); pNoiseGust = raw (ID::noiseGust);
     pNoiseFollow = raw (ID::noiseFollow); pNoisePre = raw (ID::noisePre); pOutput = raw (ID::output);
+
+    rescanUserPresets();
+    // The host reads the program count once, so reserve room for presets saved later in this session.
+    userSlots = userPresets.size() + 16;
+    loadedValues = valuesForPreset (0);
 }
 
 bool NorthWindPhaserProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -80,7 +85,7 @@ void NorthWindPhaserProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     const bool  sync      = pSync->load() > 0.5f;
     const int   steps     = juce::jlimit (2, 16, (int) pSteps->load());
     const float stereo01  = pStereo->load() / 180.0f;
-    const int   colour    = juce::jlimit (0, 2, (int) pNoiseColour->load());
+    const int   color     = juce::jlimit (0, 2, (int) pNoiseColor->load());
     const float gustAmt   = pNoiseGust->load();
     const float follow    = pNoiseFollow->load();
     const bool  noisePre  = pNoisePre->load() > 0.5f;
@@ -257,11 +262,11 @@ void NorthWindPhaserProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
                 auto& c = channels[(size_t) ch];
                 float x = buffer.getSample (ch, idx);
 
-                // ---- coloured wind noise ----
+                // ---- colored wind noise ----
                 float wind = 0.0f;
                 if (nLev > 1.0e-6f)
                 {
-                    const float raw = c.noise.next (colour);
+                    const float raw = c.noise.next (color);
                     const float band = c.windFilter.bandpass (raw, fw[ch], q) * bandComp;
                     wind = (raw + (band - raw) * bandBlend) * ampGust * nLev * followGain;
                     windAbs += std::abs (wind);
@@ -316,7 +321,9 @@ void NorthWindPhaserProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
 
 void NorthWindPhaserProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    if (auto xml = apvts.copyState().createXml())
+    auto state = apvts.copyState();
+    state.setProperty ("presetName", currentPresetName, nullptr);
+    if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
 
@@ -324,7 +331,250 @@ void NorthWindPhaserProcessor::setStateInformation (const void* data, int sizeIn
 {
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
         if (xml->hasTagName (apvts.state.getType()))
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
+        {
+            auto tree = juce::ValueTree::fromXml (*xml);
+            const auto name = tree.getProperty ("presetName", "").toString();
+            tree.removeProperty ("presetName", nullptr);
+            apvts.replaceState (tree);
+
+            // Restore the selection without reloading values, so edits made after
+            // picking the preset survive (and the host's preset field matches).
+            const int index = indexForName (name);
+            currentProgram = index;
+            if (index >= 0)
+            {
+                currentPresetName = getProgramName (index);
+                loadedValues = valuesForPreset (index);
+            }
+            else
+            {
+                currentPresetName = name.isNotEmpty() ? name : juce::String ("Custom");
+                loadedValues = currentValues();
+            }
+            ++presetListVersion;
+        }
+}
+
+//==============================================================================
+// Presets
+//==============================================================================
+static juce::File& presetFolderOverride()
+{
+    static juce::File f;
+    return f;
+}
+
+void NorthWindPhaserProcessor::setUserPresetFolderOverride (const juce::File& folder) { presetFolderOverride() = folder; }
+
+juce::File NorthWindPhaserProcessor::getUserPresetFolder()
+{
+    if (presetFolderOverride() != juce::File())
+        return presetFolderOverride();
+    return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
+               .getChildFile ("North Wind Audio").getChildFile ("North Wind Phaser").getChildFile ("Presets");
+}
+
+void NorthWindPhaserProcessor::rescanUserPresets()
+{
+    auto files = getUserPresetFolder().findChildFiles (juce::File::findFiles, false, juce::String ("*") + presetExtension);
+    std::sort (files.begin(), files.end(), [] (const juce::File& a, const juce::File& b)
+               { return a.getFileNameWithoutExtension().compareNatural (b.getFileNameWithoutExtension()) < 0; });
+
+    // Keep the selection on the same preset even if its position in the list moved.
+    const bool wasUser = isUserPreset (currentProgram);
+    userPresets = files;
+    if (wasUser || currentProgram < 0 || currentProgram >= getNumPresets())
+        currentProgram = indexForName (currentPresetName);
+    ++presetListVersion;
+}
+
+int NorthWindPhaserProcessor::getNumPresets() const { return numFactoryPresets + userPresets.size(); }
+
+int NorthWindPhaserProcessor::getNumPrograms()
+{
+    return numFactoryPresets + userSlots;
+}
+
+int NorthWindPhaserProcessor::getCurrentProgram()
+{
+    return juce::jlimit (0, getNumPrograms() - 1, currentProgram);
+}
+
+const juce::String NorthWindPhaserProcessor::getProgramName (int index)
+{
+    if (isFactoryPreset (index))
+        return factoryPresets()[index].name;
+    if (isUserPreset (index))
+        return userPresets[index - numFactoryPresets].getFileNameWithoutExtension();
+    return "(empty)";
+}
+
+int NorthWindPhaserProcessor::indexForName (const juce::String& name) const
+{
+    if (name.isEmpty())
+        return -1;
+    for (int i = 0; i < userPresets.size(); ++i)          // user presets win over factory names
+        if (userPresets[i].getFileNameWithoutExtension() == name)
+            return numFactoryPresets + i;
+    for (int i = 0; i < numFactoryPresets; ++i)
+        if (name == factoryPresets()[i].name)
+            return i;
+    return -1;
+}
+
+void NorthWindPhaserProcessor::setCurrentProgram (int index)
+{
+    // Called by the host (Cubase's preset field / program change). Empty slots do nothing.
+    if (index < 0 || index >= getNumPresets() || index == currentProgram)
+        return;
+    loadPresetValues (index);
+}
+
+void NorthWindPhaserProcessor::selectPreset (int index)
+{
+    if (index < 0 || index >= getNumPresets())
+        return;
+    loadPresetValues (index);
+    notifyHostProgramChanged();
+}
+
+void NorthWindPhaserProcessor::notifyHostProgramChanged()
+{
+    updateHostDisplay (ChangeDetails().withProgramChanged (true).withNonParameterStateChanged (true));
+}
+
+void NorthWindPhaserProcessor::loadPresetValues (int index)
+{
+    auto values = valuesForPreset (index);
+    if (values.empty())
+        return;
+    currentProgram = index;
+    currentPresetName = getProgramName (index);
+    loadedValues = values;
+    applyValues (values);
+    ++presetListVersion;
+}
+
+void NorthWindPhaserProcessor::applyValues (const std::vector<float>& normalised)
+{
+    auto& params = getParameters();
+    for (int i = 0; i < params.size() && i < (int) normalised.size(); ++i)
+    {
+        auto* p = params[i];
+        if (std::abs (p->getValue() - normalised[(size_t) i]) < 1.0e-6f)
+            continue;
+        p->beginChangeGesture();
+        p->setValueNotifyingHost (normalised[(size_t) i]);
+        p->endChangeGesture();
+    }
+}
+
+std::vector<float> NorthWindPhaserProcessor::currentValues() const
+{
+    std::vector<float> v;
+    for (auto* p : getParameters())
+        v.push_back (p->getValue());
+    return v;
+}
+
+std::vector<float> NorthWindPhaserProcessor::valuesForPreset (int index) const
+{
+    std::vector<float> v;
+    auto& params = getParameters();
+
+    auto setPlain = [&] (const juce::String& id, float plain)
+    {
+        for (int i = 0; i < params.size(); ++i)
+            if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (params[i]))
+                if (rp->getParameterID() == id)
+                    v[(size_t) i] = rp->convertTo0to1 (rp->getNormalisableRange().snapToLegalValue (plain));
+    };
+
+    if (isFactoryPreset (index))
+    {
+        for (auto* p : params) v.push_back (p->getDefaultValue());
+        for (auto& pv : factoryPresets()[index].values)
+        {
+            if (pv.id == nullptr) break;
+            setPlain (pv.id, pv.value);
+        }
+        return v;
+    }
+
+    if (isUserPreset (index))
+    {
+        auto xml = juce::XmlDocument::parse (userPresets[index - numFactoryPresets]);
+        if (xml == nullptr || ! xml->hasTagName ("NorthWindPreset"))
+            return {};
+        for (auto* p : params) v.push_back (p->getDefaultValue());   // missing values fall back to INIT
+        for (auto* e : xml->getChildWithTagNameIterator ("PARAM"))
+            setPlain (e->getStringAttribute ("id"), (float) e->getDoubleAttribute ("value"));
+        return v;
+    }
+    return {};
+}
+
+bool NorthWindPhaserProcessor::isPresetModified() const
+{
+    auto& params = getParameters();
+    if (loadedValues.size() != (size_t) params.size())
+        return false;
+    for (int i = 0; i < params.size(); ++i)
+        if (std::abs (params[i]->getValue() - loadedValues[(size_t) i]) > 1.0e-4f)
+            return true;
+    return false;
+}
+
+bool NorthWindPhaserProcessor::saveUserPreset (const juce::String& rawName)
+{
+    const auto name = juce::File::createLegalFileName (rawName.trim()).trim();
+    if (name.isEmpty())
+        return false;
+
+    auto folder = getUserPresetFolder();
+    if (! folder.createDirectory())
+        return false;
+
+    juce::XmlElement xml ("NorthWindPreset");
+    xml.setAttribute ("name", name);
+    xml.setAttribute ("format", 1);
+    for (auto* p : getParameters())
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
+        {
+            auto* e = xml.createNewChildElement ("PARAM");
+            e->setAttribute ("id", rp->getParameterID());
+            e->setAttribute ("value", rp->convertFrom0to1 (rp->getValue()));
+        }
+
+    auto file = folder.getChildFile (name + presetExtension);
+    if (! xml.writeTo (file))
+        return false;
+
+    currentPresetName = name;
+    currentProgram = -1;
+    rescanUserPresets();                       // finds the new file and selects it
+    loadedValues = currentValues();
+    notifyHostProgramChanged();
+    return true;
+}
+
+bool NorthWindPhaserProcessor::deleteUserPreset (int index)
+{
+    if (! isUserPreset (index))
+        return false;
+    if (! userPresets[index - numFactoryPresets].deleteFile())
+        return false;
+
+    if (index == currentProgram)
+    {
+        // Keep the sound, but it no longer belongs to a preset.
+        currentProgram = -1;
+        currentPresetName = "Custom";
+        loadedValues = currentValues();
+    }
+    rescanUserPresets();
+    notifyHostProgramChanged();
+    return true;
 }
 
 juce::AudioProcessorEditor* NorthWindPhaserProcessor::createEditor()
