@@ -1,0 +1,99 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            zip: NorthWindPhaser-Windows-VST3.zip
+            cmake_args: -G "Visual Studio 17 2022" -A x64
+            targets: NorthWindPhaser_VST3 NorthWindPhaser_Standalone
+          - name: macOS
+            os: macos-latest
+            zip: NorthWindPhaser-macOS.zip
+            cmake_args: -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+            targets: NorthWindPhaser_VST3 NorthWindPhaser_AU NorthWindPhaser_Standalone
+          - name: Linux
+            os: ubuntu-22.04
+            zip: NorthWindPhaser-Linux.zip
+            cmake_args: -G Ninja -DCMAKE_BUILD_TYPE=Release -DNWP_BUILD_TESTS=ON
+            targets: NorthWindPhaser_VST3 NorthWindPhaser_Standalone NorthWindPhaserTests
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libasound2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxext-dev libxcomposite-dev \
+            libgl1-mesa-dev xvfb
+
+      - name: Configure
+        shell: bash
+        run: cmake -B build ${{ matrix.cmake_args }}
+
+      - name: Build
+        shell: bash
+        run: |
+          for t in ${{ matrix.targets }}; do
+            cmake --build build --config Release --target "$t" --parallel 4
+          done
+
+      - name: Run tests
+        if: runner.os == 'Linux'
+        run: xvfb-run -a build/NorthWindPhaserTests_artefacts/Release/NorthWindPhaserTests "$PWD/test-snapshot.png"
+
+      - name: Package
+        shell: bash
+        run: |
+          ART=build/NorthWindPhaser_artefacts/Release
+          mkdir -p package
+          cp -R "$ART/VST3/North Wind Phaser.vst3" package/
+          if [ -d "$ART/AU" ]; then cp -R "$ART/AU/North Wind Phaser.component" package/; fi
+          cp -R "$ART/Standalone/"* package/
+          cp docs/NorthWindPhaser-User-Manual.pdf package/
+          cp README.md package/
+          cd package && cmake -E tar cf "../${{ matrix.zip }}" --format=zip .
+          cd .. && ls -la "${{ matrix.zip }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.zip }}
+
+  release:
+    name: Publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: North Wind Phaser ${{ github.ref_name }}
+          body_path: docs/RELEASE_NOTES.md
+          files: |
+            dist/*.zip
+            docs/NorthWindPhaser-User-Manual.pdf
