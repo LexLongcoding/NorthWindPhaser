@@ -12,7 +12,7 @@ NorthWindPhaserProcessor::NorthWindPhaserProcessor()
     auto raw = [this] (const char* id) { return apvts.getRawParameterValue (id); };
     pMode = raw (ID::mode);           pDensity = raw (ID::density);       pIntensity = raw (ID::intensity);
     pRate = raw (ID::rate);           pSync = raw (ID::sync);             pDivision = raw (ID::division);
-    pDepth = raw (ID::depth);         pCentre = raw (ID::centre);         pFeedback = raw (ID::feedback);
+    pDepth = raw (ID::depth);         pCenter = raw (ID::center);         pFeedback = raw (ID::feedback);
     pStereo = raw (ID::stereo);       pMix = raw (ID::mix);               pEnvSens = raw (ID::envSens);
     pEnvSpeed = raw (ID::envSpeed);   pSteps = raw (ID::steps);           pGlide = raw (ID::glide);
     pNoiseColor = raw (ID::noiseColor); pNoiseLevel = raw (ID::noiseLevel); pNoiseGust = raw (ID::noiseGust);
@@ -35,7 +35,7 @@ bool NorthWindPhaserProcessor::isBusesLayoutSupported (const BusesLayout& layout
 void NorthWindPhaserProcessor::prepareToPlay (double sampleRate, int)
 {
     sr = sampleRate;
-    for (auto* s : { &mixSm, &outSm, &noiseSm, &fbSm, &centreSm, &depthSm })
+    for (auto* s : { &mixSm, &outSm, &noiseSm, &fbSm, &centerSm, &depthSm })
         s->reset (sampleRate, 0.05);
 
     noiseFollower.setTimes (sampleRate, 5.0f, 250.0f);
@@ -62,9 +62,9 @@ void NorthWindPhaserProcessor::resetState()
     lastStages = -1;
 }
 
-float NorthWindPhaserProcessor::sweepToFrequency (float sweep, float centre, float depthOctaves) const noexcept
+float NorthWindPhaserProcessor::sweepToFrequency (float sweep, float center, float depthOctaves) const noexcept
 {
-    return centre * std::exp2 ((sweep - 0.5f) * depthOctaves);
+    return center * std::exp2 ((sweep - 0.5f) * depthOctaves);
 }
 
 void NorthWindPhaserProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -114,7 +114,7 @@ void NorthWindPhaserProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     const float lvl = pNoiseLevel->load();
     noiseSm.setTargetValue (lvl * lvl * 0.6f);
     fbSm.setTargetValue (effFb);
-    centreSm.setTargetValue (pCentre->load());
+    centerSm.setTargetValue (pCenter->load());
     depthSm.setTargetValue (effDepth * 6.0f);   // up to +/- 3 octaves
 
     {
@@ -183,7 +183,7 @@ void NorthWindPhaserProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
         lfoPhase += cycleHz * n / sr;
         lfoPhase -= std::floor (lfoPhase);
 
-        const float centre  = centreSm.skip (n);
+        const float center  = centerSm.skip (n);
         const float octaves = depthSm.skip (n);
         const float env     = envFollower.env;
 
@@ -218,7 +218,7 @@ void NorthWindPhaserProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
                     break;
             }
 
-            const float fc = sweepToFrequency (sweep[ch], centre, octaves);
+            const float fc = sweepToFrequency (sweep[ch], center, octaves);
             for (int s = 0; s < stages; ++s)
             {
                 const float offs = stages > 1 ? spread * ((float) s / (float) (stages - 1) - 0.5f) : 0.0f;
@@ -455,16 +455,16 @@ void NorthWindPhaserProcessor::loadPresetValues (int index)
     ++presetListVersion;
 }
 
-void NorthWindPhaserProcessor::applyValues (const std::vector<float>& normalised)
+void NorthWindPhaserProcessor::applyValues (const std::vector<float>& normalized)
 {
     auto& params = getParameters();
-    for (int i = 0; i < params.size() && i < (int) normalised.size(); ++i)
+    for (int i = 0; i < params.size() && i < (int) normalized.size(); ++i)
     {
         auto* p = params[i];
-        if (std::abs (p->getValue() - normalised[(size_t) i]) < 1.0e-6f)
+        if (std::abs (p->getValue() - normalized[(size_t) i]) < 1.0e-6f)
             continue;
         p->beginChangeGesture();
-        p->setValueNotifyingHost (normalised[(size_t) i]);
+        p->setValueNotifyingHost (normalized[(size_t) i]);
         p->endChangeGesture();
     }
 }

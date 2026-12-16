@@ -32,14 +32,14 @@ SLATE = colors.HexColor("#1d3249")
 ICE = colors.HexColor("#a6dcff")
 ICE_PALE = colors.HexColor("#e8f5fd")
 INK = colors.HexColor("#0f3350")
-GREY = colors.HexColor("#5b6b7a")
+GRAY = colors.HexColor("#5b6b7a")
 RULE = colors.HexColor("#c9d6e2")
 
 ss = {
     "h1": ParagraphStyle("h1", fontName="Body-Bold", fontSize=20, leading=25, textColor=NAVY, spaceBefore=4, spaceAfter=10),
     "h2": ParagraphStyle("h2", fontName="Body-Bold", fontSize=13.5, leading=18, textColor=SLATE, spaceBefore=12, spaceAfter=6),
     "body": ParagraphStyle("body", fontName="Body", fontSize=10, leading=14, textColor=colors.HexColor("#1c2733"), spaceAfter=6),
-    "small": ParagraphStyle("small", fontName="Body", fontSize=9, leading=12.5, textColor=GREY),
+    "small": ParagraphStyle("small", fontName="Body", fontSize=9, leading=12.5, textColor=GRAY),
     "cell": ParagraphStyle("cell", fontName="Body", fontSize=9.5, leading=13, textColor=colors.HexColor("#1c2733")),
     "cellb": ParagraphStyle("cellb", fontName="Body-Bold", fontSize=9.5, leading=13, textColor=NAVY),
     "head": ParagraphStyle("head", fontName="Body-Bold", fontSize=9.5, leading=13, textColor=colors.white),
@@ -47,7 +47,7 @@ ss = {
                              textColor=colors.HexColor("#1c2733"), spaceAfter=3),
     "code": ParagraphStyle("code", fontName="Mono", fontSize=9, leading=13, textColor=INK, backColor=ICE_PALE,
                            borderPadding=(6, 8, 6, 8), spaceBefore=4, spaceAfter=10, leftIndent=8, rightIndent=8),
-    "caption": ParagraphStyle("caption", fontName="Body-Italic", fontSize=8.8, leading=12, textColor=GREY,
+    "caption": ParagraphStyle("caption", fontName="Body-Italic", fontSize=8.8, leading=12, textColor=GRAY,
                               alignment=TA_CENTER, spaceBefore=4, spaceAfter=12),
     "callout": ParagraphStyle("callout", fontName="Body", fontSize=10, leading=14.5, textColor=INK),
 }
@@ -145,7 +145,7 @@ def draw_page(c, doc):
     c.drawRightString(pw - 0.8 * inch, ph - 0.27 * inch, "User Manual  \u00b7  v" + VERSION)
     c.setStrokeColor(RULE); c.setLineWidth(0.5)
     c.line(0.8 * inch, 0.62 * inch, pw - 0.8 * inch, 0.62 * inch)
-    c.setFillColor(GREY); c.setFont("Body", 8.5)
+    c.setFillColor(GRAY); c.setFont("Body", 8.5)
     c.drawRightString(pw - 0.8 * inch, 0.42 * inch, str(doc.page))
     c.restoreState()
 
@@ -226,7 +226,7 @@ story += [
            ["Scene", "Mountain horizon with the animated pine and wind streaks. Purely visual, but it shows how much movement the effect is making."],
            ["LCD + lights", "Current mode, rate, feedback, mix, a live response curve and the value of the control you\u2019re touching. Six lights show activity."],
            ["Mode bar", "Seven buttons that select the phaser mode."],
-           ["Main knobs", "Intensity, Rate, Depth, Centre, Feedback and Stereo."],
+           ["Main knobs", "Intensity, Rate, Depth, Center, Feedback and Stereo."],
            ["Mode row", "Controls that only apply to some modes. Inactive ones are dimmed."],
            ["Right panel", "North Wind noise color, Gust, Follow and Routing, plus the Wind, Mix and Output faders."]],
           [0.22, 0.78]),
@@ -315,8 +315,8 @@ story += [
     table([["Control", "Range", "Description"],
            ["INTENSITY", "0\u2013100%", "Macro control. Scales the sweep depth (25\u2013100% of DEPTH) and the feedback together, from subtle to intense."],
            ["RATE", "0.02\u201310 Hz", "LFO speed when SYNC is off. In Step mode it sets the stepping speed. Inactive in Envelope mode."],
-           ["DEPTH", "0\u2013100%", "How far the notches sweep, up to \u00b13 octaves around CENTRE."],
-           ["CENTRE", "150 Hz\u20134 kHz", "The middle of the sweep. Low values sound dark and throaty, high values airy."],
+           ["DEPTH", "0\u2013100%", "How far the notches sweep, up to \u00b13 octaves around CENTER."],
+           ["CENTER", "150 Hz\u20134 kHz", "The middle of the sweep. Low values sound dark and throaty, high values airy."],
            ["FEEDBACK", "\u2212100 to +100%", "Feeds the phased signal back into the chain. Positive and negative settings give different notch patterns. In FEEDBACK mode it is always strong and saturated."],
            ["STEREO", "0\u2013180\u00b0", "Offsets the right channel\u2019s sweep. 0\u00b0 is mono-compatible; 90\u2013180\u00b0 sounds wide."],
            ["SYNC", "On / Off", "Locks the sweep to host tempo and bar position, so it stays in the same place every time you play the song."],
@@ -381,10 +381,10 @@ story += [
     P("Starting points. Unlisted controls stay at their defaults."),
     table([["Recipe", "Settings"],
            ["Liquid Rhodes", "CLASSIC 4 \u00b7 Intensity 35% \u00b7 Rate 0.25 Hz \u00b7 Feedback +10% \u00b7 Stereo 90\u00b0 \u00b7 Mix 50%"],
-           ["\u201970s Jet Sweep", "FEEDBACK \u00b7 Intensity 85% \u00b7 Rate 0.12 Hz \u00b7 Centre 1.2 kHz \u00b7 Feedback +80% \u00b7 Mix 55%"],
+           ["\u201970s Jet Sweep", "FEEDBACK \u00b7 Intensity 85% \u00b7 Rate 0.12 Hz \u00b7 Center 1.2 kHz \u00b7 Feedback +80% \u00b7 Mix 55%"],
            ["Deep Pad Swirl", "12-STAGE \u00b7 Intensity 70% \u00b7 Sync 2 bars \u00b7 Depth 90% \u00b7 Stereo 140\u00b0 \u00b7 Mix 50%"],
-           ["Metal Drone", "DENSE (24) \u00b7 Intensity 100% \u00b7 Rate 0.06 Hz \u00b7 Feedback \u221260% \u00b7 Centre 900 Hz"],
-           ["Funky Envelope", "ENVELOPE \u00b7 Env Sens 70% \u00b7 Env Speed 65% \u00b7 Feedback +45% \u00b7 Centre 500 Hz \u00b7 Mix 60%"],
+           ["Metal Drone", "DENSE (24) \u00b7 Intensity 100% \u00b7 Rate 0.06 Hz \u00b7 Feedback \u221260% \u00b7 Center 900 Hz"],
+           ["Funky Envelope", "ENVELOPE \u00b7 Env Sens 70% \u00b7 Env Speed 65% \u00b7 Feedback +45% \u00b7 Center 500 Hz \u00b7 Mix 60%"],
            ["Sequenced Chop", "STEP \u00b7 Sync 1/16 \u00b7 Steps 8 \u00b7 Glide 10% \u00b7 Intensity 80% \u00b7 Feedback +40%"],
            ["Northern Gale", "8-STAGE \u00b7 Rate 0.15 Hz \u00b7 Wind: Brown, Gust 75%, Into Phaser, Wind fader 70% \u00b7 Mix 65%"],
            ["Breathing Pad", "CLASSIC 4 \u00b7 Intensity 40% \u00b7 Wind: Pink, Gust 40%, Follow 100%, Post Mix, Wind fader 35%"]],
@@ -424,7 +424,7 @@ story += [
     B("A single 30 fps animation timer, stopped first when the window closes. Every control is then disconnected in a fixed order."),
     B("The audio engine only passes simple numeric values to the interface; neither side ever waits on the other."),
     B("The background art is drawn once and cached, so the animation uses very little CPU."),
-    P("These behaviours are covered by automated tests that open and close the interface repeatedly while audio is running.", "small"),
+    P("These behaviors are covered by automated tests that open and close the interface repeatedly while audio is running.", "small"),
 ]
 
 # ---------------------------------------------------------------------------

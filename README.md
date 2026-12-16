@@ -46,7 +46,7 @@ macOS: `cmake -B build -G Xcode` builds VST3, AU and Standalone.
 | | STEP | Sample-and-hold sequence (Steps / Glide), can be tempo-synced |
 | Main | INTENSITY | Macro from subtle to intense: scales depth and feedback together |
 | | RATE / SYNC / DIVISION | LFO speed, either free-running or locked to the host tempo and position. In Step mode the division sets the length of each step |
-| | DEPTH, CENTRE | Sweep range (up to ±3 octaves) around the centre frequency |
+| | DEPTH, CENTER | Sweep range (up to ±3 octaves) around the center frequency |
 | | FEEDBACK | Bipolar. Positive and negative values give different notch patterns |
 | | STEREO | Phase offset of the right channel's LFO (0–180°) |
 | Wind | WHITE / PINK / BROWN | Noise color (level-matched) |

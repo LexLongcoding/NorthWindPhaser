@@ -662,7 +662,7 @@ NorthWindPhaserEditor::NorthWindPhaserEditor (NorthWindPhaserProcessor& p)
     setupKnob (intensity, ID::intensity, true);
     setupKnob (rate, ID::rate);
     setupKnob (depth, ID::depth);
-    setupKnob (centre, ID::centre);
+    setupKnob (center, ID::center);
     setupKnob (feedback, ID::feedback);
     setupKnob (stereo, ID::stereo);
     setupKnob (envSens, ID::envSens);
@@ -754,7 +754,7 @@ NorthWindPhaserEditor::NorthWindPhaserEditor (NorthWindPhaserProcessor& p)
     addChildComponent (browserBackdrop);
     addChildComponent (presetBrowser);
 
-    namedSliders = { { &intensity, "INTENSITY" }, { &rate, "RATE" }, { &depth, "DEPTH" }, { &centre, "CENTRE" },
+    namedSliders = { { &intensity, "INTENSITY" }, { &rate, "RATE" }, { &depth, "DEPTH" }, { &center, "CENTER" },
                      { &feedback, "FEEDBACK" }, { &stereo, "STEREO" }, { &envSens, "ENV SENS" }, { &envSpeed, "ENV SPEED" },
                      { &steps, "STEPS" }, { &glide, "GLIDE" }, { &gust, "GUST" }, { &follow, "FOLLOW" },
                      { &windLevel, "WIND LEVEL" }, { &mix, "MIX" }, { &output, "OUTPUT" } };
@@ -861,8 +861,8 @@ void NorthWindPhaserEditor::resized()
     // main knob row
     intensity.setBounds (28, 398, 104, 104);
     label ("INTENSITY", { 20, 504, 120, 14 }, 11.5f);
-    juce::Slider* row[] { &rate, &depth, &centre, &feedback, &stereo };
-    const char* rowNames[] { "RATE", "DEPTH", "CENTRE", "FEEDBACK", "STEREO" };
+    juce::Slider* row[] { &rate, &depth, &center, &feedback, &stereo };
+    const char* rowNames[] { "RATE", "DEPTH", "CENTER", "FEEDBACK", "STEREO" };
     for (int i = 0; i < 5; ++i)
     {
         const int cx = 196 + i * 92;

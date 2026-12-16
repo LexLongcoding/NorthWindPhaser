@@ -64,7 +64,7 @@ public:
         using namespace colors;
         const auto bounds = juce::Rectangle<float> ((float) x, (float) y, (float) width, (float) height).reduced (2.0f);
         const float size   = juce::jmin (bounds.getWidth(), bounds.getHeight());
-        const auto  centre = bounds.getCentre();
+        const auto  center = bounds.getCentre();
         const float arcR   = size * 0.5f - 2.0f;
         const float knobR  = arcR - juce::jmax (5.0f, size * 0.09f);
         const float angle  = startAngle + pos * (endAngle - startAngle);
@@ -72,7 +72,7 @@ public:
 
         // track
         juce::Path track;
-        track.addCentredArc (centre.x, centre.y, arcR, arcR, 0.0f, startAngle, endAngle, true);
+        track.addCentredArc (center.x, center.y, arcR, arcR, 0.0f, startAngle, endAngle, true);
         g.setColour (juce::Colour (0xff0a1118));
         g.strokePath (track, juce::PathStrokeType (3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
@@ -81,7 +81,7 @@ public:
         if (std::abs (angle - from) > 0.01f)
         {
             juce::Path val;
-            val.addCentredArc (centre.x, centre.y, arcR, arcR, 0.0f, juce::jmin (from, angle), juce::jmax (from, angle), true);
+            val.addCentredArc (center.x, center.y, arcR, arcR, 0.0f, juce::jmin (from, angle), juce::jmax (from, angle), true);
             g.setColour (iceBlue.withAlpha (0.18f));
             g.strokePath (val, juce::PathStrokeType (7.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
             g.setColour (iceBlue);
@@ -90,12 +90,12 @@ public:
 
         // drop shadow
         g.setColour (juce::Colours::black.withAlpha (0.45f));
-        g.fillEllipse (juce::Rectangle<float> (knobR * 2.0f, knobR * 2.0f).withCentre (centre.translated (0.0f, knobR * 0.12f)).expanded (1.5f));
+        g.fillEllipse (juce::Rectangle<float> (knobR * 2.0f, knobR * 2.0f).withCentre (center.translated (0.0f, knobR * 0.12f)).expanded (1.5f));
 
         // silver skirt
-        auto body = juce::Rectangle<float> (knobR * 2.0f, knobR * 2.0f).withCentre (centre);
-        juce::ColourGradient skirt (silverLight, centre.x - knobR * 0.6f, centre.y - knobR * 0.8f,
-                                    silverDark, centre.x + knobR * 0.7f, centre.y + knobR, true);
+        auto body = juce::Rectangle<float> (knobR * 2.0f, knobR * 2.0f).withCentre (center);
+        juce::ColourGradient skirt (silverLight, center.x - knobR * 0.6f, center.y - knobR * 0.8f,
+                                    silverDark, center.x + knobR * 0.7f, center.y + knobR, true);
         skirt.addColour (0.45, silver);
         g.setGradientFill (skirt);
         g.fillEllipse (body);
@@ -106,8 +106,8 @@ public:
         for (int i = 0; i < ridges; ++i)
         {
             const float a = juce::MathConstants<float>::twoPi * (float) i / (float) ridges;
-            const auto p1 = centre.getPointOnCircumference (knobR - 0.5f, a);
-            const auto p2 = centre.getPointOnCircumference (knobR * 0.86f, a);
+            const auto p1 = center.getPointOnCircumference (knobR - 0.5f, a);
+            const auto p2 = center.getPointOnCircumference (knobR * 0.86f, a);
             g.drawLine ({ p1, p2 }, 1.0f);
         }
         g.setColour (juce::Colour (0x55ffffff));
@@ -123,8 +123,8 @@ public:
         g.drawEllipse (cap, 0.8f);
 
         // pointer
-        const auto tip  = centre.getPointOnCircumference (knobR * 0.74f, angle);
-        const auto tail = centre.getPointOnCircumference (knobR * 0.22f, angle);
+        const auto tip  = center.getPointOnCircumference (knobR * 0.74f, angle);
+        const auto tail = center.getPointOnCircumference (knobR * 0.22f, angle);
         g.setColour (juce::Colour (0xff1c3a56));
         g.drawLine ({ tail, tip }, juce::jmax (2.0f, size * 0.035f));
 

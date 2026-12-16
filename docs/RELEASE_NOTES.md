@@ -1,12 +1,14 @@
-**North Wind Phaser 1.1.0** adds presets.
+**North Wind Phaser 1.1.1** switches the remaining British spellings to US English.
 
-### What's new
-- **Presets:** a preset bar at the top of the window with previous/next arrows and a clickable preset list.
-- **15 factory presets plus INIT:** Gentle Breeze, Liquid Glass, Arctic Swirl, Frozen Lake, Steel Aurora, Glacier Grind, Howling Jet, Negative Pole, Snowdrift Envelope, Frostbite Funk, Ice Steps, Crystal Sequencer, Tempo Tide, Blizzard and North Wind.
-- **User presets:** SAVE stores the current settings under a name of your choice. Presets are `.nwpreset` files in `Documents/North Wind Audio/North Wind Phaser/Presets`, shared by every project. Load one and click DELETE twice to remove it.
-- **Cubase preset field follows the plug-in:** the preset list is exposed as the VST3 program list, so Cubase shows the preset you picked in the plug-in, and picking one in Cubase updates the plug-in. Projects remember the loaded preset and any edits made after loading it.
-- **US spelling:** "Coloured noise" is now "Colored noise" and the parameter is now named "Wind Color". Its internal ID is unchanged, so existing projects and automation still load.
-- The user manual has a new Presets chapter.
+### What's changed
+- **CENTRE is now CENTER** on the knob label, in the LCD readout and in the host's parameter name ("Center").
+- US spelling throughout the user manual, README and source code (center, color, behavior, normalized, gray).
+- Saved parameter IDs are unchanged, so projects, presets and automation from 1.0 and 1.1 load exactly as before.
+
+### Also in 1.1 (presets)
+- Preset bar with previous/next arrows, a clickable preset list, SAVE and DELETE.
+- INIT plus 15 factory presets, and user presets saved as `.nwpreset` files in `Documents/North Wind Audio/North Wind Phaser/Presets`.
+- Cubase's preset field follows the preset picked in the plug-in, and the other way around.
 
 ### Downloads
 | File | Contents |

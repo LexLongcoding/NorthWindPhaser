@@ -167,7 +167,7 @@ private:
     nwp::LcdDisplay lcd;
     nwp::LedStrip   leds;
 
-    juce::Slider intensity, rate, depth, centre, feedback, stereo;
+    juce::Slider intensity, rate, depth, center, feedback, stereo;
     juce::Slider envSens, envSpeed, steps, glide;
     juce::Slider gust, follow;
     juce::Slider windLevel, mix, output;

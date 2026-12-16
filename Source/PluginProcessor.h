@@ -92,7 +92,7 @@ public:
 
 private:
     void loadPresetValues (int index);
-    void applyValues (const std::vector<float>& normalised);
+    void applyValues (const std::vector<float>& normalized);
     std::vector<float> valuesForPreset (int index) const;
     std::vector<float> currentValues() const;
     int indexForName (const juce::String& name) const;
@@ -102,7 +102,7 @@ private:
     int userSlots = 0;                         // fixed per instance (the host's list size can't change)
     int currentProgram = 0;                    // -1 = settings that match no preset
     juce::String currentPresetName { "INIT" };
-    std::vector<float> loadedValues;           // normalised values of the loaded preset
+    std::vector<float> loadedValues;           // normalized values of the loaded preset
     int presetListVersion = 0;
 
     struct ChannelState
@@ -115,7 +115,7 @@ private:
     };
 
     void resetState();
-    float sweepToFrequency (float sweep, float centre, float depthOctaves) const noexcept;
+    float sweepToFrequency (float sweep, float center, float depthOctaves) const noexcept;
 
     std::array<ChannelState, 2> channels;
     nwp::GustGenerator gust;
@@ -126,12 +126,12 @@ private:
     int lastMode = -1, lastStages = -1;
     bool firstBlock = true;
 
-    juce::SmoothedValue<float> mixSm, outSm, noiseSm, fbSm, centreSm, depthSm;
+    juce::SmoothedValue<float> mixSm, outSm, noiseSm, fbSm, centerSm, depthSm;
 
     // Cached raw parameter pointers (no string lookups on the audio thread)
     std::atomic<float>* pMode {}; std::atomic<float>* pDensity {}; std::atomic<float>* pIntensity {};
     std::atomic<float>* pRate {}; std::atomic<float>* pSync {}; std::atomic<float>* pDivision {};
-    std::atomic<float>* pDepth {}; std::atomic<float>* pCentre {}; std::atomic<float>* pFeedback {};
+    std::atomic<float>* pDepth {}; std::atomic<float>* pCenter {}; std::atomic<float>* pFeedback {};
     std::atomic<float>* pStereo {}; std::atomic<float>* pMix {}; std::atomic<float>* pEnvSens {};
     std::atomic<float>* pEnvSpeed {}; std::atomic<float>* pSteps {}; std::atomic<float>* pGlide {};
     std::atomic<float>* pNoiseColor {}; std::atomic<float>* pNoiseLevel {}; std::atomic<float>* pNoiseGust {};

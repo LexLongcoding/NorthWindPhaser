@@ -13,7 +13,7 @@ namespace ID
     inline constexpr const char* sync        = "sync";
     inline constexpr const char* division    = "division";
     inline constexpr const char* depth       = "depth";
-    inline constexpr const char* centre      = "centre";
+    inline constexpr const char* center      = "centre";   // ID keeps its original spelling (saved projects)
     inline constexpr const char* feedback    = "feedback";
     inline constexpr const char* stereo      = "stereo";
     inline constexpr const char* mix         = "mix";
@@ -111,7 +111,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { ID::depth, 1 }, "Depth",
         NormalisableRange<float> (0.0f, 1.0f), 0.7f, AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
 
-    p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { ID::centre, 1 }, "Centre",
+    p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { ID::center, 1 }, "Center",
         NormalisableRange<float> (150.0f, 4000.0f, 0.0f, 0.35f), 700.0f,
         AudioParameterFloatAttributes().withLabel ("Hz")
             .withStringFromValueFunction ([] (float v, int) { return v >= 1000.0f ? String (v / 1000.0f, 2) + " kHz"
