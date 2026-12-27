@@ -69,7 +69,7 @@ jobs:
           if [ -d "$ART/AU" ]; then cp -R "$ART/AU/North Wind Phaser.component" package/; fi
           cp -R "$ART/Standalone/"* package/
           cp docs/NorthWindPhaser-User-Manual.pdf package/
-          cp README.md package/
+          cp README.md LICENSE THIRD-PARTY-NOTICES.md package/
           cd package && cmake -E tar cf "../${{ matrix.zip }}" --format=zip .
           cd .. && ls -la "${{ matrix.zip }}"
 

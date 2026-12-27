@@ -91,3 +91,9 @@ cmake --build build --target NorthWindPhaserTests
 ```
 
 The harness runs every mode at intensity 0 and 1 and feedback −100/0/+100 with loud input and full wind. It checks that the output stays finite and bounded, that the noise colors are level-matched, and that state saves and restores correctly. It loads and plays every factory preset and checks saving, reloading, deleting and host program changes for user presets. It also stress-tests the editor's open/close cycle and writes UI snapshots.
+
+## License
+
+North Wind Phaser is free software under the **GNU Affero General Public License v3.0 or later** (see [`LICENSE`](LICENSE)).
+It is built with [JUCE](https://juce.com), used under the AGPLv3. See [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)
+for JUCE and the other components it uses.
